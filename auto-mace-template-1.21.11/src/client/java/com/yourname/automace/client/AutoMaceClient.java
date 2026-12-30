@@ -12,8 +12,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -46,7 +46,7 @@ public class AutoMaceClient implements ClientModInitializer {
 
     // 1.21.11 Lunge Enchantment key
     private static final ResourceKey<Enchantment> LUNGE_ENCHANT =
-            ResourceKey.create(Registries.ENCHANTMENT, ResourceLocation.withDefaultNamespace("lunge"));
+            ResourceKey.create(Registries.ENCHANTMENT, Identifier.withDefaultNamespace("lunge"));
 
     @Override
     public void onInitializeClient() {
@@ -54,14 +54,14 @@ public class AutoMaceClient implements ClientModInitializer {
                 "Spear Lunge",
                 InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_V,
-                "Auto Mace Mod"
+                KeyMapping.Category.MISC
         ));
 
         pearlComboKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "Pearl + Wind Charge Combo",
                 InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_B,
-                "Auto Mace Mod"
+                KeyMapping.Category.MISC
         ));
 
         // 1. Auto Mace (Player + Mob အကုန်) + Stun Slam (Player Shield)
@@ -201,7 +201,7 @@ public class AutoMaceClient implements ClientModInitializer {
 
         for (int tick = 0; tick < 20; tick++) {
             pos = pos.add(vel);
-            vel = vel.multiply(0.98).add(0, -0.08, 0);
+            vel = vel.scale(0.98).add(0, -0.08, 0);
 
             BlockPos checkPos = BlockPos.containing(pos).below();
             if (!client.level.getBlockState(checkPos).isAir()
