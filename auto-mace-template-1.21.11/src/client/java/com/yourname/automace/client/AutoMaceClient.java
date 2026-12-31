@@ -85,11 +85,10 @@ public class AutoMaceClient implements ClientModInitializer {
                 }
             }
 
-            // လေထဲမှာ ရှိနေချိန် (Player ရော Mob ရော၊ ဘယ် item / လက်ဗလာ ဖြစ်ဖြစ်) အကောင်းဆုံး Mace swap မယ်
+            // လေထဲမှာ ရှိနေချိန် (Player ရော Mob ရော၊ ဘယ် item / လက်ဗလာ ဖြစ်ဖြစ်) hotbar ကနေ Mace ဆီ အလိုအလျောက် ရွေ့ပေးမယ်
             if (!player.onGround()) {
                 int bestMaceSlot = findBestMaceSlot(player.getInventory(), (float) player.fallDistance);
                 if (bestMaceSlot != -1 && bestMaceSlot != currentSlot) {
-                    previousSlot = currentSlot;
                     swapSlot(client, bestMaceSlot);
                 }
             }
@@ -107,7 +106,7 @@ public class AutoMaceClient implements ClientModInitializer {
                 previousSlot = -1;
             }
 
-            // Spear Lunge (Flash Speed: 1 tick အတွင်း swap -> lunge -> မူလ slot ချက်ချင်းပြန်ပြောင်း)
+            // Spear Lunge (Flash Speed — ကိုယ့်ကိုယ်ကိုယ် ပြန်မရိုက်တော့ဘူး၊ world ကနေ မထွက်တော့ဘူး)
             while (spearLungeKey.consumeClick()) {
                 int spearSlot = findLungeSpearSlot(client.player.getInventory());
                 if (spearSlot != -1) {
@@ -116,10 +115,9 @@ public class AutoMaceClient implements ClientModInitializer {
                         swapSlot(client, spearSlot);
                     }
                     client.player.swing(InteractionHand.MAIN_HAND);
-                    client.gameMode.attack(
-                            client.player,
-                            client.crosshairPickEntity != null ? client.crosshairPickEntity : client.player
-                    );
+                    if (client.crosshairPickEntity != null && client.crosshairPickEntity != client.player) {
+                        client.gameMode.attack(client.player, client.crosshairPickEntity);
+                    }
                     if (originalSlot != spearSlot) {
                         swapSlot(client, originalSlot);
                     }
