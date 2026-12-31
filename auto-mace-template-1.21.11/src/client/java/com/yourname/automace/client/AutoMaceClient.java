@@ -15,7 +15,6 @@ import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,7 +26,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
-import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
 
 public class AutoMaceClient implements ClientModInitializer {
@@ -40,7 +38,7 @@ public class AutoMaceClient implements ClientModInitializer {
     private static int windChargeDelayTicks = -1;
     private static int comboOriginalSlot = -1;
 
-    // Auto Water Bucket (MLG) state
+    // Natural Auto Water Bucket (MLG) state
     private static boolean placedMlgWater = false;
     private static int mlgPickupDelay = -1;
 
@@ -106,20 +104,16 @@ public class AutoMaceClient implements ClientModInitializer {
                 previousSlot = -1;
             }
 
-            // Spear Lunge (Flash Speed — ကိုယ့်ကိုယ်ကိုယ် ပြန်မရိုက်တော့ဘူး၊ world ကနေ မထွက်တော့ဘူး)
+            // Spear Lunge (Hotbar ကနေ အလိုအလျောက် ရွေ့ပြီး တကယ် Lunge ထွက်မယ်)
             while (spearLungeKey.consumeClick()) {
                 int spearSlot = findLungeSpearSlot(client.player.getInventory());
                 if (spearSlot != -1) {
-                    int originalSlot = client.player.getInventory().getSelectedSlot();
-                    if (originalSlot != spearSlot) {
+                    if (client.player.getInventory().getSelectedSlot() != spearSlot) {
                         swapSlot(client, spearSlot);
                     }
                     client.player.swing(InteractionHand.MAIN_HAND);
                     if (client.crosshairPickEntity != null && client.crosshairPickEntity != client.player) {
                         client.gameMode.attack(client.player, client.crosshairPickEntity);
-                    }
-                    if (originalSlot != spearSlot) {
-                        swapSlot(client, originalSlot);
                     }
                 }
             }
@@ -135,7 +129,7 @@ public class AutoMaceClient implements ClientModInitializer {
                 fireWindCharge(client);
             }
 
-            // Auto Water Bucket (MLG)
+            // Natural Auto Water Bucket (MLG)
             handleAutoWaterBucket(client);
         });
     }
@@ -175,6 +169,7 @@ public class AutoMaceClient implements ClientModInitializer {
     private void handleAutoWaterBucket(Minecraft client) {
         if (client.player == null || client.level == null || client.gameMode == null) return;
 
+        // ရေချပြီးတာနဲ့ 1 tick အကြာမှာ ပြန်ခပ်သိမ်းမယ်
         if (placedMlgWater) {
             if (mlgPickupDelay > 0) {
                 mlgPickupDelay--;
@@ -188,46 +183,26 @@ public class AutoMaceClient implements ClientModInitializer {
             return;
         }
 
+        // Water Bucket ကိုင်ထားပြီး လေထဲကျနေချိန်မှာပဲ အလုပ်လုပ်မယ်
         if (!client.player.getMainHandItem().is(Items.WATER_BUCKET)) return;
         if (client.player.onGround() || client.player.fallDistance <= 3.0 || client.player.isInWater()) {
             return;
         }
 
-        Vec3 pos = client.player.position();
-        Vec3 vel = client.player.getDeltaMovement();
-        BlockPos landingBlock = null;
+        // Camera ကို လုံးဝ မဆွဲလှည့်ဘူး — မင်းကိုယ်တိုင် အောက်ကို ငုံ့ကြည့်နေမှ (xRot >= 45) ချပေးမယ်
+        if (client.player.getXRot() < 45.0f) return;
 
-        for (int tick = 0; tick < 20; tick++) {
-            pos = pos.add(vel);
-            vel = vel.scale(0.98).add(0, -0.08, 0);
-
-            BlockPos checkPos = BlockPos.containing(pos).below();
+        // အောက် 3 blocks အတွင်း မြေကြီးနီးလာရင် ကွက်တိ ချပေးမယ်
+        BlockPos pos = client.player.blockPosition();
+        for (int i = 1; i <= 3; i++) {
+            BlockPos checkPos = pos.below(i);
             if (!client.level.getBlockState(checkPos).isAir()
                     && !client.level.getBlockState(checkPos).getCollisionShape(client.level, checkPos).isEmpty()) {
-                landingBlock = checkPos;
+                client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
+                placedMlgWater = true;
+                mlgPickupDelay = 1;
                 break;
             }
-        }
-
-        if (landingBlock == null) return;
-
-        Vec3 targetPos = Vec3.atCenterOf(landingBlock).add(0, 0.5, 0);
-        Vec3 eyePos = client.player.getEyePosition();
-        if (eyePos.distanceTo(targetPos) <= 4.5) {
-            double dx = targetPos.x - eyePos.x;
-            double dy = targetPos.y - eyePos.y;
-            double dz = targetPos.z - eyePos.z;
-            double horizDist = Math.sqrt(dx * dx + dz * dz);
-
-            float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
-            float pitch = (float) -Math.toDegrees(Math.atan2(dy, horizDist));
-
-            client.player.setYRot(Mth.wrapDegrees(yaw));
-            client.player.setXRot(Mth.clamp(pitch, -90.0f, 90.0f));
-
-            client.gameMode.useItem(client.player, InteractionHand.MAIN_HAND);
-            placedMlgWater = true;
-            mlgPickupDelay = 1;
         }
     }
 
